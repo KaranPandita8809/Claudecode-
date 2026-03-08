@@ -59,6 +59,20 @@ function detectFormatter(projectRoot) {
     }
   }
 
+  // Check package.json "prettier" key before config files
+  try {
+    const pkgPath = path.join(projectRoot, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      if (pkg.prettier != null) {
+        formatterCache.set(projectRoot, 'prettier');
+        return 'prettier';
+      }
+    }
+  } catch {
+    // Malformed package.json — continue to file-based detection
+  }
+
   const prettierConfigs = [
     '.prettierrc',
     '.prettierrc.json',
@@ -70,7 +84,7 @@ function detectFormatter(projectRoot) {
     '.prettierrc.toml',
     'prettier.config.js',
     'prettier.config.cjs',
-    'prettier.config.mjs',
+    'prettier.config.mjs'
   ];
   for (const cfg of prettierConfigs) {
     if (fs.existsSync(path.join(projectRoot, cfg))) {
@@ -101,12 +115,7 @@ function resolveFormatterBin(projectRoot, formatter) {
   const npxBin = isWin ? 'npx.cmd' : 'npx';
 
   if (formatter === 'biome') {
-    const localBin = path.join(
-      projectRoot,
-      'node_modules',
-      '.bin',
-      isWin ? 'biome.cmd' : 'biome',
-    );
+    const localBin = path.join(projectRoot, 'node_modules', '.bin', isWin ? 'biome.cmd' : 'biome');
     if (fs.existsSync(localBin)) {
       const result = { bin: localBin, prefix: [] };
       binCache.set(cacheKey, result);
@@ -118,12 +127,7 @@ function resolveFormatterBin(projectRoot, formatter) {
   }
 
   if (formatter === 'prettier') {
-    const localBin = path.join(
-      projectRoot,
-      'node_modules',
-      '.bin',
-      isWin ? 'prettier.cmd' : 'prettier',
-    );
+    const localBin = path.join(projectRoot, 'node_modules', '.bin', isWin ? 'prettier.cmd' : 'prettier');
     if (fs.existsSync(localBin)) {
       const result = { bin: localBin, prefix: [] };
       binCache.set(cacheKey, result);
@@ -134,9 +138,9 @@ function resolveFormatterBin(projectRoot, formatter) {
     return result;
   }
 
-  const result = { bin: npxBin, prefix: [] };
-  binCache.set(cacheKey, result);
-  return result;
+  // Unknown formatter — return null so callers can handle gracefully
+  binCache.set(cacheKey, null);
+  return null;
 }
 
 /**
@@ -152,5 +156,5 @@ module.exports = {
   findProjectRoot,
   detectFormatter,
   resolveFormatterBin,
-  clearCaches,
+  clearCaches
 };
