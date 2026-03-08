@@ -38,7 +38,8 @@ function run(rawInput) {
 
     if (filePath && /\.(ts|tsx|js|jsx)$/.test(filePath)) {
       try {
-        const projectRoot = findProjectRoot(path.dirname(path.resolve(filePath)));
+        const resolvedFilePath = path.resolve(filePath);
+        const projectRoot = findProjectRoot(path.dirname(resolvedFilePath));
         const formatter = detectFormatter(projectRoot);
         if (!formatter) return rawInput;
 
@@ -47,7 +48,7 @@ function run(rawInput) {
 
         // Biome: `check --write` = format + lint in one pass
         // Prettier: `--write` = format only
-        const args = formatter === 'biome' ? [...resolved.prefix, 'check', '--write', filePath] : [...resolved.prefix, '--write', filePath];
+        const args = formatter === 'biome' ? [...resolved.prefix, 'check', '--write', resolvedFilePath] : [...resolved.prefix, '--write', resolvedFilePath];
 
         execFileSync(resolved.bin, args, {
           cwd: projectRoot,

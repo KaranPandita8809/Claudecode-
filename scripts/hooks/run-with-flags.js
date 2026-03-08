@@ -70,14 +70,21 @@ async function main() {
 
   // Prefer direct require() when the hook exports a run(rawInput) function.
   // This eliminates one Node.js process spawn (~50-100ms savings per hook).
-  // NOTE: require() and run() errors are separated so that a run() failure
-  // does not fall through to the legacy spawnSync path (which would double-execute).
+  //
+  // SAFETY: Only require() hooks that export run(). Legacy hooks execute
+  // side effects at module scope (stdin listeners, process.exit, main() calls)
+  // which would interfere with the parent process or cause double execution.
   let hookModule;
-  try {
-    hookModule = require(scriptPath);
-  } catch (requireErr) {
-    process.stderr.write(`[Hook] require() failed for ${hookId}: ${requireErr.message}\n`);
-    // Fall through to legacy spawnSync path
+  const src = fs.readFileSync(scriptPath, 'utf8');
+  const hasRunExport = /\bmodule\.exports\b/.test(src) && /\brun\b/.test(src);
+
+  if (hasRunExport) {
+    try {
+      hookModule = require(scriptPath);
+    } catch (requireErr) {
+      process.stderr.write(`[Hook] require() failed for ${hookId}: ${requireErr.message}\n`);
+      // Fall through to legacy spawnSync path
+    }
   }
 
   if (hookModule && typeof hookModule.run === 'function') {
@@ -86,6 +93,7 @@ async function main() {
       if (output != null) process.stdout.write(output);
     } catch (runErr) {
       process.stderr.write(`[Hook] run() error for ${hookId}: ${runErr.message}\n`);
+      process.stdout.write(raw);
     }
     process.exit(0);
   }

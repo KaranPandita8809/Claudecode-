@@ -103,7 +103,7 @@ function detectFormatter(projectRoot) {
  *
  * @param {string} projectRoot - Absolute path to the project root
  * @param {'biome' | 'prettier'} formatter - Detected formatter name
- * @returns {{ bin: string, prefix: string[] }}
+ * @returns {{ bin: string, prefix: string[] } | null}
  *   `bin`    – executable path (absolute local path or npx/npx.cmd)
  *   `prefix` – extra args to prepend (e.g. ['@biomejs/biome'] when using npx)
  */

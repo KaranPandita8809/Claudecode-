@@ -111,7 +111,9 @@ function maybeRunQualityGate(filePath) {
       }
     } else if (strict) {
       const r = exec('gofmt', ['-l', filePath]);
-      if (r.stdout && r.stdout.trim()) {
+      if (r.status !== 0) {
+        log(`[QualityGate] gofmt failed for ${filePath}`);
+      } else if (r.stdout && r.stdout.trim()) {
         log(`[QualityGate] gofmt check failed for ${filePath}`);
       }
     }
