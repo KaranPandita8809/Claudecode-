@@ -52,7 +52,15 @@ async function main() {
   }
 
   const pluginRoot = getPluginRoot();
-  const scriptPath = path.join(pluginRoot, relScriptPath);
+  const resolvedRoot = path.resolve(pluginRoot);
+  const scriptPath = path.resolve(pluginRoot, relScriptPath);
+
+  // Prevent path traversal outside the plugin root
+  if (!scriptPath.startsWith(resolvedRoot + path.sep)) {
+    process.stderr.write(`[Hook] Path traversal rejected for ${hookId}: ${scriptPath}\n`);
+    process.stdout.write(raw);
+    process.exit(0);
+  }
 
   if (!fs.existsSync(scriptPath)) {
     process.stderr.write(`[Hook] Script not found for ${hookId}: ${scriptPath}\n`);
@@ -69,7 +77,8 @@ async function main() {
       if (output) process.stdout.write(output);
       process.exit(0);
     }
-  } catch {
+  } catch (err) {
+    process.stderr.write(`[Hook] require() failed for ${hookId}: ${err.message}\n`);
     // Fall through to legacy spawnSync path
   }
 
@@ -78,7 +87,8 @@ async function main() {
     input: raw,
     encoding: 'utf8',
     env: process.env,
-    cwd: process.cwd()
+    cwd: process.cwd(),
+    timeout: 30000
   });
 
   if (result.stdout) process.stdout.write(result.stdout);
