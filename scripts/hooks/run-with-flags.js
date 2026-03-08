@@ -60,11 +60,25 @@ async function main() {
     process.exit(0);
   }
 
+  // Prefer direct require() when the hook exports a run(rawInput) function.
+  // This eliminates one Node.js process spawn (~50-100ms savings per hook).
+  try {
+    const hookModule = require(scriptPath);
+    if (typeof hookModule.run === 'function') {
+      const output = hookModule.run(raw);
+      if (output) process.stdout.write(output);
+      process.exit(0);
+    }
+  } catch {
+    // Fall through to legacy spawnSync path
+  }
+
+  // Legacy path: spawn a child Node process for hooks without run() export
   const result = spawnSync('node', [scriptPath], {
     input: raw,
     encoding: 'utf8',
     env: process.env,
-    cwd: process.cwd(),
+    cwd: process.cwd()
   });
 
   if (result.stdout) process.stdout.write(result.stdout);
